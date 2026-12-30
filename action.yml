@@ -1,0 +1,53 @@
+name: Hermes Review Bot
+description: Quick, accurate AI code review for pull requests
+author: DehydratedFlask
+
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  api-key:
+    description: OpenCode Go API key (store it as the OPENCODE_GO_API_KEY repo secret)
+    required: true
+  model:
+    description: Model id to use for the review
+    required: false
+    default: deepseek-v4.1-flash
+  api-base:
+    description: OpenAI-compatible chat completions base URL
+    required: false
+    default: https://opencode.ai/inference/go/openai/v1
+  max-comments:
+    description: Maximum inline review comments per review
+    required: false
+    default: "10"
+  extra-instructions:
+    description: Extra project-specific review guidance appended to the prompt
+    required: false
+    default: ""
+  review-forks:
+    description: Set to "true" to review pull requests from forks too
+    required: false
+    default: "false"
+  pr-number:
+    description: Optional PR number override (used for workflow_dispatch)
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Run Hermes Review Bot
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ inputs.pr-number || github.event.pull_request.number }}
+        REVIEW_API_KEY: ${{ inputs.api-key }}
+        REVIEW_MODEL: ${{ inputs.model }}
+        REVIEW_API_BASE: ${{ inputs.api-base }}
+        REVIEW_MAX_COMMENTS: ${{ inputs.max-comments }}
+        REVIEW_EXTRA_INSTRUCTIONS: ${{ inputs.extra-instructions }}
+        REVIEW_FORKS: ${{ inputs.review-forks }}
+      run: python3 "$GITHUB_ACTION_PATH/review_bot.py"
